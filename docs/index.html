@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ШАД — подготовка</title>
+<meta name="claude:search" content="Личный дашборд подготовки к вступительным в Школу анализа данных. Показывает уровень владения по темам, разобранную теорию, сетку вариантов прошлых лет со статусами задач, историю сессий и очередь повторений. Тёмные карточки, полосы прогресса, тепловые карты активности; по клику открываются условия задач с формулами.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script src="data.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --surface-0: #f6f6f4; --surface-1: #ffffff; --surface-2: #efefed; --border: #e2e2de;
+  --text-primary: #191919; --text-secondary: #666666; --text-tertiary: #8d8d8d;
+  --accent: #257de0;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d; --none: #dcdcd8;
+  --seq-0: #efefed; --seq-1: #cce3fd; --seq-2: #9dc8f7; --seq-3: #6aabf1; --seq-4: #338ced; --seq-5: #2370cd; --seq-6: #0f4a96;
+  --good-ink: #006c10; --critical-ink: #b42324;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --surface-2: #242424; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #767676;
+    --accent: #338ced; --none: #333333;
+    --seq-0: #242424; --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #b6d5f8;
+    --good-ink: #3ccf52; --critical-ink: #f07a7b;
+  }
+}
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-0: #111111; --surface-1: #191919; --surface-2: #242424; --border: #2e2e2e;
+    --text-primary: #efefef; --text-secondary: #9c9c9c; --text-tertiary: #767676;
+    --accent: #338ced; --none: #333333;
+    --seq-0: #242424; --seq-1: #0e3d7e; --seq-2: #1757ac; --seq-3: #2370cd; --seq-4: #338ced; --seq-5: #6aabf1; --seq-6: #b6d5f8;
+    --good-ink: #3ccf52; --critical-ink: #f07a7b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--surface-0); color: var(--text-primary); }
+header { position: sticky; top: 0; z-index: 5; background: var(--surface-0); border-bottom: 1px solid var(--border); }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.top { display: flex; align-items: baseline; gap: 16px; padding: 14px 0 6px; flex-wrap: wrap; }
+.top h1 { font-size: 18px; margin: 0; }
+.top .muted { font-size: 13px; }
+nav { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+nav button { border: 0; background: none; color: var(--text-secondary); padding: 6px 12px; border-radius: 8px; font: inherit; cursor: pointer; white-space: nowrap; }
+nav button.on { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+main { padding: 20px 0 60px; }
+section.tab { display: none; } section.tab.on { display: block; }
+h2 { font-size: 16px; margin: 28px 0 10px; } h2:first-child { margin-top: 0; }
+h3 { font-size: 14px; margin: 18px 0 6px; color: var(--text-secondary); font-weight: 600; }
+.muted { color: var(--text-secondary); } .small { font-size: 13px; }
+html, body { overflow-x: hidden; }
+.card { min-width: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.grid { display: grid; gap: 12px; }
+.kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.kpi .v { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.kpi .l { font-size: 13px; color: var(--text-secondary); }
+.two { grid-template-columns: 1fr 1fr; } @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.empty { padding: 20px; text-align: center; color: var(--text-secondary); border: 1px dashed var(--border); border-radius: 12px; }
+code { background: var(--surface-2); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+
+/* статусы: всегда цвет + значок + подпись */
+.st { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+.c-good { background: var(--good); } .c-warning { background: var(--warning); } .c-serious { background: var(--serious); } .c-critical { background: var(--critical); } .c-none { background: var(--none); }
+
+/* полосы владения */
+.mrow { display: grid; grid-template-columns: minmax(150px, 2.2fr) 3fr 110px 110px; gap: 10px; align-items: center; padding: 6px 4px; border-radius: 6px; cursor: pointer; }
+.mrow:hover { background: var(--surface-2); }
+.mrow .name { font-size: 14px; } .mrow .name small { display: block; color: var(--text-tertiary); font-size: 12px; }
+.bar { position: relative; height: 10px; background: var(--surface-2); border-radius: 4px; }
+.bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.bar .tick { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--text-tertiary); opacity: .5; }
+.num { font-variant-numeric: tabular-nums; text-align: right; font-size: 13px; color: var(--text-secondary); }
+@media (max-width: 600px) { .mrow { grid-template-columns: 1fr 1fr; } .mrow .cov { display: none; } }
+
+/* сетка архива */
+.archive { display: grid; gap: 3px; font-size: 12px; }
+.archive .h { color: var(--text-tertiary); text-align: center; }
+.archive .ex { min-width: 0; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; align-self: center; }
+.cell { height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--text-primary); background: var(--surface-2); border: 2px solid transparent; }
+.cell.dim { opacity: .25; } .cell:hover { border-color: var(--accent); }
+.cell.s-done { background: color-mix(in srgb, var(--good) 35%, var(--surface-1)); }
+.cell.s-review { background: color-mix(in srgb, var(--warning) 45%, var(--surface-1)); }
+.cell.s-failed { background: color-mix(in srgb, var(--critical) 35%, var(--surface-1)); }
+.cell .d { font-weight: 400; color: var(--text-tertiary); font-size: 10px; margin-left: 1px; }
+@media (max-width: 600px) { .cell { height: 26px; } .cell .d { display: none; } .archive .ex { font-size: 11px; } .card { padding: 12px; } }
+
+/* тепловые карты */
+.heat { display: grid; gap: 2px; font-size: 11px; }
+.heat .hc { height: 14px; border-radius: 2px; background: var(--seq-0); }
+.cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 13px); gap: 3px; overflow-x: auto; }
+.cal div { width: 13px; height: 13px; border-radius: 3px; background: var(--seq-0); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin: 8px 0; align-items: center; }
+.ramp { display: inline-flex; gap: 2px; vertical-align: middle; } .ramp i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
+
+/* теория */
+.titem { display: grid; grid-template-columns: 150px 1fr auto; gap: 10px; padding: 6px 4px; border-bottom: 1px solid var(--border); font-size: 14px; cursor: pointer; }
+.titem:hover { background: var(--surface-2); }
+.titem .meta { font-size: 12px; color: var(--text-tertiary); }
+.thead { display: grid; grid-template-columns: 1fr 160px 90px; gap: 10px; align-items: center; margin: 16px 0 4px; }
+.thead b { font-size: 14px; }
+.sbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); gap: 2px; }
+.sbar i { display: block; height: 100%; }
+@media (max-width: 600px) { .titem { grid-template-columns: 1fr; gap: 2px; } .thead { grid-template-columns: 1fr 90px; } .thead .num { display: none; } }
+
+/* фильтры */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+select, input[type=search] { font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+
+/* таблицы */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-2); }
+.plink { color: var(--accent); cursor: pointer; text-decoration: none; }
+
+/* горизонтальные бары ошибок */
+.hbar { display: grid; grid-template-columns: minmax(110px, 200px) 1fr 36px; gap: 10px; align-items: center; margin: 6px 0; font-size: 13px; }
+.hbar .bar i { background: var(--accent); }
+
+/* тултип */
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); box-shadow: 0 4px 16px rgba(0,0,0,.15); border-radius: 8px; padding: 8px 10px; font-size: 12px; max-width: 320px; display: none; }
+#tip b { font-weight: 600; }
+
+/* модалка задачи */
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10; display: none; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 24px 12px; }
+#modal.on { display: flex; }
+#modal .box { background: var(--surface-1); border-radius: 14px; max-width: 760px; width: 100%; padding: 20px 22px; position: relative; }
+#modal .close { position: absolute; right: 12px; top: 10px; border: 0; background: none; font-size: 22px; color: var(--text-secondary); cursor: pointer; }
+.md img { max-width: 100%; background: #fff; border-radius: 6px; }
+.md pre { background: var(--surface-2); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 13px; }
+.md table td, .md table th { border: 1px solid var(--border); text-align: center; }
+.md .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+details { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; }
+details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
+.tag { font-size: 12px; background: var(--surface-2); padding: 2px 8px; border-radius: 10px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>ШАД — подготовка</h1>
+      <span class="muted" id="countdown"></span>
+      <span class="muted small" id="generated" style="margin-left:auto"></span>
+    </div>
+    <nav id="nav">
+      <button data-tab="overview" class="on">Обзор</button>
+      <button data-tab="topics">Темы</button>
+      <button data-tab="theory">Теория</button>
+      <button data-tab="archive">Архив</button>
+      <button data-tab="sessions">Сессии</button>
+      <button data-tab="problems">Задачи</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="tab on" id="tab-overview">
+    <div class="grid kpis" id="kpis-box"></div>
+    <div class="grid two" style="margin-top:12px">
+      <div class="card"><h2>Что делать сегодня</h2><div id="today-box"></div></div>
+      <div class="card"><h2>Почему не получается</h2><div id="errors-box"></div></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Активность</h2>
+      <div class="cal" id="cal"></div>
+      <div class="legend">минут в день: <span class="ramp" id="calramp"></span></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-topics">
+    <div class="card">
+      <h2>Владение по подтемам</h2>
+      <p class="muted small">Балл: доля решённого с учётом подсказок и давности (попытки старше 3 недель весят вдвое меньше). Риска — уровень «уверенно» (0.72). Справа — сколько задач по подтеме уже тронуто и сколько пунктов теории разобрано.</p>
+      <div class="legend" id="levlegend"></div>
+      <div id="mastery"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>Динамика по неделям</h2>
+      <p class="muted small">Средний балл попыток по основной подтеме задачи за неделю. Пусто — не решал.</p>
+      <div id="weekly"></div>
+      <div class="legend">балл: <span class="ramp" id="wkramp"></span> 0 → 1</div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-theory">
+    <div class="card">
+      <h2>Теория</h2>
+      <p class="muted small">Пункты официальной программы ШАД и стандартные приёмы. «Пробел» появляется, когда задача провалена из-за незнания факта. Разобранное возвращается на проверку через 3, 10, 30 и 60 дней. После двух уверенных ответов подряд пункт переходит в «знаю».</p>
+      <div class="filters">
+        <select id="tf-topic"><option value="">Все темы</option></select>
+        <select id="tf-status"><option value="">Любой статус</option></select>
+        <label class="small muted" style="align-self:center"><input type="checkbox" id="tf-prog"> только программа</label>
+      </div>
+      <div class="legend" id="tlegend"></div>
+      <div id="theory-list"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-archive">
+    <div class="card">
+      <h2>Варианты вступительных</h2>
+      <div class="filters">
+        <select id="af-topic"><option value="">Все темы</option></select>
+        <select id="af-diff"><option value="">Любая сложность</option><option value="1">Сложность 1</option><option value="2">Сложность 2</option><option value="3">Сложность 3</option></select>
+      </div>
+      <div class="legend">
+        <span class="st"><span class="dot c-none"></span>не решал</span>
+        <span class="st"><span class="dot c-good"></span>✓ решено</span>
+        <span class="st"><span class="dot c-warning"></span>↻ на повторении</span>
+        <span class="st"><span class="dot c-critical"></span>✗ не решено</span>
+        <span>маленькая цифра — сложность</span>
+      </div>
+      <div style="overflow-x:auto"><div class="archive" id="archive-grid"></div></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-sessions">
+    <div class="card"><h2>История сессий</h2><div id="sessions-list"></div></div>
+  </section>
+
+  <section class="tab" id="tab-problems">
+    <div class="card">
+      <h2>Все задачи</h2>
+      <div class="filters">
+        <input type="search" id="pf-q" placeholder="поиск по тексту или id">
+        <select id="pf-sub"><option value="">Все подтемы</option></select>
+        <select id="pf-state"><option value="">Любой статус</option><option value="new">не решал</option><option value="done">решено</option><option value="review">на повторении</option><option value="failed">не решено</option></select>
+      </div>
+      <div id="plist"></div>
+    </div>
+  </section>
+</main>
+
+<div id="tip"></div>
+<div id="modal"><div class="box"><button class="close" aria-label="Закрыть">×</button><div id="mbody"></div></div></div>
+
+<script>
+const D = window.SHAD;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const P = Object.fromEntries(D.problems.map(p => [p.id, p]));
+const TODAY = new Date(); TODAY.setHours(0,0,0,0);
+const dayStr = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const fmtDate = s => new Date(s.length === 10 ? s + "T00:00" : s).toLocaleDateString("ru-RU", {day:"numeric", month:"short"});
+const subName = st => { const [t,s] = st.split("."); return D.topics[t]?.sub?.[s] ?? st; };
+const topName = t => D.topics[t]?.name ?? t;
+const LEVEL_STATUS = { weak: ["critical","слабо","✗"], ok: ["warning","средне","~"], strong: ["good","уверенно","✓"], unsure: ["none","мало данных","?"], new: ["none","не начато","·"] };
+const STATE_RU = { done: "решено", review: "на повторении", failed: "не решено (на повторении)", new: "не решал" };
+const TC = D.theory_coverage || {};
+const TS = D.theory_states || {};
+const TI = Object.fromEntries((D.theory || []).map(t => [t.id, t]));
+const TSTATUS = { new: ["none", "·"], gap: ["critical", "!"], learning: ["warning", "~"], known: ["good", "✓"] };
+const tchip = st => `<span class="st"><span class="dot c-${TSTATUS[st][0]}"></span>${TSTATUS[st][1]} ${esc(D.theory_status_ru[st])}</span>`;
+const isExam = p => (D.config.exam_sources || ["supershad"]).includes(p.source);
+const state = id => { const s = D.states[id]; if (!s) return "new";
+  return s.status === "review" && ["failed", "peeked"].includes(s.last_result) ? "failed" : s.status; };
+
+/* ---------- навигация ---------- */
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section.tab").forEach(s => s.classList.toggle("on", s.id === "tab-" + b.dataset.tab));
+  history.replaceState(null, "", "#" + b.dataset.tab);
+});
+
+
+/* ---------- тултип ---------- */
+const tip = $("#tip");
+function bindTip(el, html) {
+  el.addEventListener("mouseenter", () => { tip.innerHTML = html(); tip.style.display = "block"; });
+  el.addEventListener("mousemove", e => {
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - r.width - 8) + "px";
+    tip.style.top = (e.clientY + 14 + r.height > innerHeight ? e.clientY - r.height - 10 : e.clientY + 14) + "px";
+  });
+  el.addEventListener("mouseleave", () => tip.style.display = "none");
+}
+
+/* ---------- markdown + формулы ---------- */
+function renderMd(src, base) {
+  const math = [];
+  let s = src.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/g, m => { math.push(m); return `@@M${math.length-1}@@`; });
+  s = s.replace(/\]\((assets\/[^)]+)\)/g, (m, p) => `](${base}${p})`);
+  let html = window.marked ? marked.parse(s) : esc(s).replace(/\n/g, "<br>");
+  html = html.replace(/@@M(\d+)@@/g, (m, i) => esc(math[i]));
+  return html;
+}
+function typeset(el) {
+  if (window.renderMathInElement) renderMathInElement(el, {
+    delimiters: [{left:"$$", right:"$$", display:true}, {left:"$", right:"$", display:false}],
+    macros: {"\\rank": "\\operatorname{rank}", "\\tr": "\\operatorname{tr}"}, throwOnError: false,
+  });
+}
+
+/* ---------- обзор ---------- */
+function renderOverview() {
+  const A = D.attempts;
+  const touched = Object.keys(D.states).length;
+  const clean = A.filter(a => a.result === "solved").length;
+  const minutes = A.reduce((s, a) => s + (a.minutes || 0), 0);
+  const days = new Set(A.map(a => a.ts.slice(0,10)));
+  let streak = 0; const d0 = new Date(TODAY); if (!days.has(dayStr(d0))) d0.setDate(d0.getDate() - 1);
+  for (const d = d0; days.has(dayStr(d)); d.setDate(d.getDate() - 1)) streak++;
+  const due = Object.entries(D.states).filter(([, s]) => s.due && s.overdue_days >= 0);
+  const archiveTotal = D.problems.filter(isExam).length;
+  const kpi = (v, l) => `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $("#kpis-box").innerHTML =
+    kpi(`${touched}<span class="muted" style="font-size:16px"> / ${archiveTotal}</span>`, "задач архива тронуто") +
+    kpi(A.length ? Math.round(100 * clean / A.length) + "%" : "—", "попыток решено сам") +
+    kpi((minutes / 60).toFixed(1), "часов практики") +
+    kpi(streak, "дней подряд") +
+    kpi(due.length, "повторов на сегодня") +
+    (D.theory?.length ? kpi(`${Object.values(TS).filter(s => s.status === "learning" || s.status === "known").length}<span class="muted" style="font-size:16px"> / ${D.theory.length}</span>`, "пунктов теории разобрано") : "");
+
+  // что делать сегодня
+  const weak = Object.entries(D.mastery).filter(([, v]) => v.level === "weak").sort((a, b) => a[1].mastery - b[1].mastery).slice(0, 5);
+  let h = "";
+  if (!A.length) h += `<p>Пока нет попыток. Начни с диагностики — в Claude Code: <code>сессия, диагностика</code>. Подберётся по одной задаче из каждой темы.</p>`;
+  if (due.length) h += `<h3>Повторить (${due.length})</h3>` + due.sort((a,b) => b[1].overdue_days - a[1].overdue_days).slice(0, 8).map(([id, s]) => `<div><a class="plink" data-p="${id}">${id}</a> <span class="muted small">— ${esc(subName(P[id].subtopics[0]))}${s.overdue_days ? `, просрочено на ${s.overdue_days} дн.` : ""}</span></div>`).join("") + (due.length > 8 ? `<div class="muted small">…и ещё ${due.length - 8}</div>` : "");
+  const tgaps = Object.entries(TS).filter(([, s]) => s.status === "gap");
+  const tdue = Object.entries(TS).filter(([, s]) => s.status !== "gap" && s.due && s.overdue_days >= 0);
+  if (tgaps.length) h += `<h3>Пробелы в теории (${tgaps.length})</h3>` + tgaps.slice(0, 6).map(([id, s]) => `<div><a class="plink" data-t="${id}">${esc(TI[id].name)}</a> <span class="muted small">— из задач ${s.problems.join(", ")}</span></div>`).join("");
+  if (tdue.length) h += `<h3>Теория на повтор (${tdue.length})</h3>` + tdue.slice(0, 6).map(([id]) => `<div><a class="plink" data-t="${id}">${esc(TI[id].name)}</a></div>`).join("");
+  if (weak.length) h += `<h3>Слабые подтемы</h3>` + weak.map(([st, v]) => `<div>${statusChip("weak")} ${esc(subName(st))} <span class="muted small">${v.mastery.toFixed(2)}</span></div>`).join("");
+  const untouched = Object.entries(D.topics).flatMap(([t, v]) => Object.keys(v.sub).map(s => `${t}.${s}`)).filter(st => !D.mastery[st] && D.problems.some(p => p.subtopics[0] === st));
+  if (A.length && untouched.length) h += `<h3>Ещё не трогал (${untouched.length})</h3><div class="muted small">${untouched.slice(0, 8).map(subName).map(esc).join(" · ")}${untouched.length > 8 ? " …" : ""}</div>`;
+  $("#today-box").innerHTML = h || `<p class="muted">Всё по плану — бери новую задачу.</p>`;
+
+  // ошибки
+  const ec = {}; A.forEach(a => (a.errors || []).forEach(e => ec[e] = (ec[e] || 0) + 1));
+  const emax = Math.max(1, ...Object.values(ec));
+  $("#errors-box").innerHTML = Object.keys(ec).length
+    ? Object.entries(D.errors).filter(([k]) => ec[k]).sort((a, b) => ec[b[0]] - ec[a[0]]).map(([k, name]) =>
+        `<div class="hbar" data-e="${k}"><span>${esc(name)}</span><span class="bar"><i style="width:${100 * ec[k] / emax}%"></i></span><span class="num">${ec[k]}</span></div>`).join("")
+      + `<p class="muted small">«Не знал факт» → учить теорию; «не нашёл идею» → больше задач этого типа; «вычисления» → медленнее и с проверкой.</p>`
+    : `<div class="empty">Появится после первых попыток с ошибками</div>`;
+
+  // календарь активности: 20 недель
+  const byDay = {}; A.forEach(a => { const d = a.ts.slice(0,10); byDay[d] = (byDay[d] || 0) + (a.minutes || 0); });
+  const steps = [0, 1, 30, 60, 120, 180];
+  const color = m => m <= 0 ? "var(--seq-0)" : `var(--seq-${steps.filter(s => m >= s).length - 1 || 1})`;
+  const start = new Date(TODAY); start.setDate(start.getDate() - 7 * 20 - ((start.getDay() + 6) % 7));
+  let cal = "";
+  for (let d = new Date(start); d <= TODAY; d.setDate(d.getDate() + 1)) {
+    const k = dayStr(d), m = byDay[k] || 0;
+    cal += `<div data-d="${k}" data-m="${m}" style="background:${color(m)}"></div>`;
+  }
+  $("#cal").innerHTML = cal;
+  $("#cal").querySelectorAll("div").forEach(el => bindTip(el, () => `<b>${fmtDate(el.dataset.d)}</b><br>${Math.round(el.dataset.m)} мин`));
+  $("#calramp").innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<i style="background:var(--seq-${i})"></i>`).join("") + ` <span>0 → 3 ч+</span>`;
+}
+
+function statusChip(level) {
+  const [c, label, icon] = LEVEL_STATUS[level];
+  return `<span class="st"><span class="dot c-${c}"></span>${icon} ${label}</span>`;
+}
+
+/* ---------- темы ---------- */
+function renderTopics() {
+  $("#levlegend").innerHTML = ["weak", "ok", "strong", "unsure", "new"].map(statusChip).join("");
+  let h = "";
+  for (const [t, tv] of Object.entries(D.topics)) {
+    const subs = Object.keys(tv.sub).map(s => `${t}.${s}`).filter(st => D.problems.some(p => p.subtopics.includes(st)) || D.mastery[st]);
+    if (!subs.length) continue;
+    h += `<h3>${esc(tv.name)}</h3>`;
+    for (const st of subs) {
+      const m = D.mastery[st], lvl = m ? m.level : "new";
+      const pool = D.problems.filter(p => p.subtopics.includes(st) && !p.duplicate_of);
+      const tried = pool.filter(p => D.states[p.id]).length;
+      const w = m ? m.mastery * 100 : 0;
+      h += `<div class="mrow" data-st="${st}">
+        <div class="name">${esc(tv.sub[st.split(".")[1]])}<small>${m ? `${m.attempts} поп. · ${Math.round(m.minutes)} мин · ${fmtDate(m.last)}` : "нет попыток"}</small></div>
+        <div class="bar">${m ? `<i style="width:${w}%;background:var(--${LEVEL_STATUS[lvl][0] === "none" ? "text-tertiary" : LEVEL_STATUS[lvl][0]})"></i>` : ""}<span class="tick" style="left:72%"></span></div>
+        <div>${statusChip(lvl)}</div>
+        <div class="num cov">задачи ${tried}/${pool.length}${TC[st] ? `<br>теория ${TC[st].studied}/${TC[st].total}${TC[st].gaps ? ` <span style="color:var(--critical-ink)">· ${TC[st].gaps} проб.</span>` : ""}` : ""}</div></div>`;
+    }
+  }
+  $("#mastery").innerHTML = h;
+  document.querySelectorAll(".mrow").forEach(el => {
+    const st = el.dataset.st, m = D.mastery[st];
+    bindTip(el, () => m ? `<b>${esc(subName(st))}</b><br>балл ${m.mastery.toFixed(2)} (сырой ${m.raw?.toFixed(2) ?? "—"})<br>${Object.entries(m.errors).map(([e, n]) => `${esc(D.errors[e])}: ${n}`).join("<br>") || "ошибок не отмечено"}` : `<b>${esc(subName(st))}</b><br>ещё не решал`);
+    el.onclick = () => { $("#pf-sub").value = st; renderPlist(); document.querySelector('#nav button[data-tab="problems"]').click(); };
+  });
+
+  // недельная тепловая карта
+  const weekOf = ts => { const d = new Date(ts.slice(0,10) + "T00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayStr(d); };
+  const cells = {}; const weeks = new Set();
+  D.attempts.forEach(a => {
+    const st = P[a.problem]?.subtopics[0]; if (!st) return;
+    const w = weekOf(a.ts); weeks.add(w);
+    (cells[st + "|" + w] ??= []).push(a.score);
+  });
+  const W = [...weeks].sort().slice(-12);
+  const S = [...new Set(D.attempts.map(a => P[a.problem]?.subtopics[0]).filter(Boolean))].sort();
+  if (!W.length) { $("#weekly").innerHTML = `<div class="empty">Появится после первых попыток</div>`; }
+  else {
+    let g = `<div class="heat" style="grid-template-columns: minmax(140px, 220px) repeat(${W.length}, minmax(22px, 1fr))"><div></div>` + W.map(w => `<div class="muted" style="text-align:center">${fmtDate(w)}</div>`).join("");
+    for (const st of S) {
+      g += `<div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(subName(st))}</div>`;
+      for (const w of W) {
+        const v = cells[st + "|" + w];
+        const avg = v ? v.reduce((a, b) => a + b, 0) / v.length : null;
+        g += `<div class="hc" data-t="${esc(subName(st))} · неделя с ${fmtDate(w)}" data-v="${avg ?? ""}" data-n="${v?.length ?? 0}" style="${avg !== null ? `background:var(--seq-${1 + Math.min(5, Math.floor(avg * 6))})` : ""}"></div>`;
+      }
+    }
+    $("#weekly").innerHTML = g + "</div>";
+    document.querySelectorAll(".hc").forEach(el => bindTip(el, () => `<b>${el.dataset.t}</b><br>${el.dataset.v ? `балл ${(+el.dataset.v).toFixed(2)}, попыток ${el.dataset.n}` : "нет попыток"}`));
+  }
+  $("#wkramp").innerHTML = [1, 2, 3, 4, 5, 6].map(i => `<i style="background:var(--seq-${i})"></i>`).join("");
+}
+
+/* ---------- теория ---------- */
+function renderTheory() {
+  if (!D.theory?.length) { $("#theory-list").innerHTML = `<div class="empty">Нет theory.toml</div>`; return; }
+  const ft = $("#tf-topic").value, fs = $("#tf-status").value, fp = $("#tf-prog").checked;
+  const bySub = {};
+  D.theory.forEach(t => (bySub[t.subtopic] ??= []).push(t));
+  let h = "";
+  for (const [sub, items] of Object.entries(bySub)) {
+    if (ft && !sub.startsWith(ft + ".")) continue;
+    const shown = items.filter(t => (!fs || TS[t.id].status === fs) && (!fp || t.program));
+    if (!shown.length) continue;
+    const n = items.length, cnt = k => items.filter(t => TS[t.id].status === k).length;
+    const seg = (k, c) => cnt(k) ? `<i style="width:${100 * cnt(k) / n}%;background:var(--${c})"></i>` : "";
+    const m = D.mastery[sub];
+    h += `<div class="thead"><b>${esc(subName(sub))} <span class="muted small" style="font-weight:400">· ${esc(topName(sub.split(".")[0]))}</span></b>
+      <span class="sbar" title="знаю / закрепить / пробел">${seg("known", "good")}${seg("learning", "warning")}${seg("gap", "critical")}</span>
+      <span class="num">${cnt("known") + cnt("learning")}/${n}${m ? ` · задачи ${m.mastery.toFixed(2)}` : ""}</span></div>`;
+    for (const t of shown) {
+      const s = TS[t.id];
+      const due = s.due && s.status !== "gap" ? ` · проверка ${fmtDate(s.due)}` : "";
+      h += `<div class="titem" data-t="${t.id}"><div>${tchip(s.status)}</div>
+        <div>${esc(t.name)}<div class="meta">${esc(D.theory_kind_ru[t.kind] || t.kind)}${t.program ? "" : " · вне программы"}${t.refs ? " · " + esc(t.refs) : ""}${due}</div></div>
+        <div class="meta">${s.events ? s.events + " отм." : ""}</div></div>`;
+    }
+  }
+  $("#theory-list").innerHTML = h || `<div class="empty">Ничего не найдено</div>`;
+}
+
+function openTheory(id) {
+  const t = TI[id], s = TS[id]; if (!t) return;
+  const log = (D.theory_log || []).filter(e => e.item === id);
+  const ACT = { studied: "разобрал", quiz: "блиц", gap: "пробел" };
+  const probs = D.problems.filter(p => p.subtopics.includes(t.subtopic)).slice(0, 12);
+  let h = `<h2 style="margin:0 28px 4px 0">${esc(t.name)}</h2>
+    <div class="tags"><span class="tag">${esc(subName(t.subtopic))}</span><span class="tag">${esc(D.theory_kind_ru[t.kind] || t.kind)}</span>${t.program ? `<span class="tag">программа ШАД</span>` : ""}</div>
+    <p>${tchip(s.status)}${s.due && s.status !== "gap" ? ` <span class="muted small">· следующая проверка ${fmtDate(s.due)}</span>` : ""}</p>
+    ${t.refs ? `<p class="small"><b>Где читать:</b> ${esc(t.refs)}</p>` : ""}
+    <p class="muted small">Разобрать или проверить со мной: <code>теория ${t.id}</code></p>`;
+  if (s.problems.length) h += `<h3>Пробел вскрылся в задачах</h3>` + s.problems.map(p => `<a class="plink" data-p="${p}">${p}</a>`).join(", ");
+  if (log.length) h += `<h3>История</h3>` + log.map(e => `<div class="small">${fmtDate(e.ts)} — ${ACT[e.action]}${e.result ? ": " + esc(D.quiz_results[e.result]) : ""}${e.minutes ? `, ${e.minutes} мин` : ""}${e.source ? ` · ${esc(e.source)}` : ""}${e.note ? `<div class="muted">${esc(e.note)}</div>` : ""}</div>`).join("");
+  h += `<h3>Задачи на эту подтему</h3><div class="small">${probs.map(p => `<a class="plink" data-p="${p.id}">${p.id}</a> <span class="muted">${STATE_RU[state(p.id)]}</span>`).join("<br>")}</div>`;
+  $("#mbody").innerHTML = h;
+  $("#modal").classList.add("on");
+}
+
+/* ---------- архив ---------- */
+function renderArchive() {
+  const ft = $("#af-topic").value, fd = $("#af-diff").value;
+  const exams = [...new Set(D.problems.filter(isExam).map(p => p.exam))].sort().reverse();
+  const maxN = Math.max(...D.problems.filter(isExam).map(p => p.number));
+  $("#archive-grid").style.gridTemplateColumns = `minmax(70px, 130px) repeat(${maxN}, minmax(24px, 1fr))`;
+  let h = `<div></div>` + Array.from({length: maxN}, (_, i) => `<div class="h">${i + 1}</div>`).join("");
+  for (const ex of exams) {
+    const SUF = {nsk: "НСК", minsk: "Минск", kharkiv: "Харьков", alt: "альт.", olympiad: "олимпиада", ai: "трек ИИ", exam: "экзамен", classic: "классич."};
+    const label = /^\d{4}-\d\d-\d\d/.test(ex)
+      ? ex.replace(/^(\d{4})-(\d\d)-(\d\d)(-(\w+))?$/, (m, y, mo, d, _, c) => `${d}.${mo}.${y}${c ? " " + (SUF[c] ?? c) : ""}`)
+      : ex.split("-").map((w, i) => i ? (SUF[w] ?? w) : w).join(" ");
+    h += `<div class="ex">${label}</div>`;
+    for (let n = 1; n <= maxN; n++) {
+      const p = D.problems.find(q => q.exam === ex && q.number === n);
+      if (!p) { h += `<div></div>`; continue; }
+      const s = state(p.id);
+      const dim = (ft && !p.topics.includes(ft)) || (fd && p.difficulty != fd);
+      const icon = { done: "✓", review: "↻", failed: "✗", new: "" }[s];
+      h += `<div class="cell s-${s}${dim ? " dim" : ""}" data-p="${p.id}">${icon}<span class="d">${p.difficulty || ""}</span></div>`;
+    }
+  }
+  $("#archive-grid").innerHTML = h;
+  document.querySelectorAll("#archive-grid .cell").forEach(el => {
+    const p = P[el.dataset.p];
+    bindTip(el, () => `<b>${p.id}</b>${p.duplicate_of ? ` (повтор ${p.duplicate_of})` : ""}<br>${p.subtopics.map(subName).map(esc).join("<br>")}<br>сложность ${p.difficulty} · ${STATE_RU[state(p.id)]}`);
+  });
+}
+
+/* ---------- сессии ---------- */
+function renderSessions() {
+  const byS = {};
+  D.attempts.forEach(a => (byS[a.session || "без сессии"] ??= []).push(a));
+  const list = [...D.sessions].reverse();
+  if (byS["без сессии"]) list.push({ id: "без сессии", mode: "", started: byS["без сессии"][0].ts });
+  if (!list.length) { $("#sessions-list").innerHTML = `<div class="empty">Сессий ещё не было</div>`; return; }
+  const MODE = { practice: "практика", diagnostic: "диагностика", review: "повторение", mock: "пробный экзамен" };
+  const RES = { solved: ["good", "✓"], hint: ["warning", "💡"], partial: ["serious", "½"], failed: ["critical", "✗"], peeked: ["critical", "👁"] };
+  let h = `<table><tr><th>Сессия</th><th>Режим</th><th>Задачи</th><th class="num">Мин</th><th class="num">Балл</th></tr>`;
+  for (const s of list) {
+    const at = byS[s.id] || [];
+    const mins = at.reduce((x, a) => x + (a.minutes || 0), 0);
+    const avg = at.length ? at.reduce((x, a) => x + a.score, 0) / at.length : null;
+    h += `<tr><td>${fmtDate(s.started)}<div class="muted small">${esc(s.note || "")}</div></td><td>${MODE[s.mode] ?? esc(s.mode)}</td>
+      <td>${at.map(a => `<div><span class="st"><span class="dot c-${RES[a.result][0]}"></span>${RES[a.result][1]}</span> <a class="plink" data-p="${a.problem}">${a.problem}</a> <span class="muted small">${esc(D.results[a.result])}${a.errors?.length ? " · " + a.errors.map(e => D.errors[e]).join(", ") : ""}</span></div>`).join("") || "—"}</td>
+      <td class="num">${Math.round(mins)}</td><td class="num">${avg !== null ? avg.toFixed(2) : "—"}</td></tr>`;
+  }
+  $("#sessions-list").innerHTML = h + "</table>";
+}
+
+/* ---------- список задач ---------- */
+function renderPlist() {
+  const q = $("#pf-q").value.trim().toLowerCase(), sub = $("#pf-sub").value, stf = $("#pf-state").value;
+  const rows = D.problems.filter(p =>
+    (!sub || p.subtopics.includes(sub)) && (!stf || state(p.id) === stf) &&
+    (!q || p.id.includes(q) || p.statement.toLowerCase().includes(q)));
+  $("#plist").innerHTML = `<p class="muted small">${rows.length} задач</p><table>` + rows.slice(0, 300).map(p =>
+    `<tr class="click" data-p="${p.id}"><td style="white-space:nowrap">${p.id}</td><td>${p.subtopics.map(subName).map(esc).join(", ")}</td><td class="num">сл. ${p.difficulty}</td><td class="small muted">${STATE_RU[state(p.id)]}</td></tr>`).join("") + "</table>";
+}
+
+/* ---------- модалка задачи ---------- */
+function openProblem(id) {
+  const p = P[id]; if (!p) return;
+  const at = D.attempts.filter(a => a.problem === id);
+  let h = `<h2 style="margin:0 28px 4px 0">${p.id}</h2>
+    <div class="tags">${p.subtopics.map(s => `<span class="tag">${esc(subName(s))}</span>`).join("")}<span class="tag">сложность ${p.difficulty}</span>${p.url ? `<a class="tag" href="${p.url}" target="_blank" rel="noopener">источник ↗</a>` : ""}</div>
+    ${p.duplicate_of ? `<p class="muted small">Повтор задачи <a class="plink" data-p="${p.duplicate_of}">${p.duplicate_of}</a></p>` : ""}
+    <div class="md">${renderMd(p.statement, p.assets_base)}</div>`;
+  if (p.key_idea) h += `<details><summary>Подсказка</summary><div class="md">${esc(p.key_idea)}</div></details>`;
+  if (p.answer) h += `<details><summary>Ответ</summary><div class="md">${renderMd(p.answer, p.assets_base)}</div></details>`;
+  p.solutions.forEach((s, i) => h += `<details><summary>Решение${p.solutions.length > 1 ? " " + (i + 1) : ""}</summary><div class="md">${renderMd(s, p.assets_base)}</div></details>`);
+  const link = ids => ids.filter(x => P[x]).map(x => `<a class="plink" data-p="${x}">${x}</a> <span class="muted small">${STATE_RU[state(x)]}</span>`).join("<br>");
+  const back = D.problems.filter(q => q.duplicate_of === id).map(q => q.id);
+  if (back.length) h += `<p class="muted small">Эта же задача встречалась как: ${link(back)}</p>`;
+  if (p.variants?.length) h += `<h3>Варианты (тот же метод, другие данные)</h3><div>${link(p.variants)}</div>`;
+  if (p.related?.length) h += `<h3>Похожие по идее</h3><div>${link(p.related)}</div>`;
+  if (at.length) h += `<h3>Попытки</h3>` + at.map(a => `<div class="small">${fmtDate(a.ts)} — ${esc(D.results[a.result])}, ${a.minutes ?? "?"} мин${a.errors?.length ? " · " + a.errors.map(e => D.errors[e]).join(", ") : ""}${a.note ? `<div class="muted">${esc(a.note)}</div>` : ""}</div>`).join("");
+  const s = D.states[id]; if (s?.due) h += `<p class="small">Следующее повторение: <b>${fmtDate(s.due)}</b></p>`;
+  $("#mbody").innerHTML = h;
+  $("#modal").classList.add("on");
+  typeset($("#mbody"));
+}
+$("#modal").onclick = e => { if (e.target.id === "modal" || e.target.classList.contains("close")) $("#modal").classList.remove("on"); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").classList.remove("on"); });
+document.addEventListener("click", e => { const te = e.target.closest("[data-t]"); if (te && !te.closest("[data-p]")) { e.preventDefault(); tip.style.display = "none"; openTheory(te.dataset.t); return; } const el = e.target.closest("[data-p]"); if (el) { e.preventDefault(); tip.style.display = "none"; openProblem(el.dataset.p); } });
+
+/* ---------- старт ---------- */
+function init() {
+  $("#generated").textContent = "обновлено " + new Date(D.generated).toLocaleString("ru-RU", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+  if (D.config.exam_date) {
+    const days = Math.ceil((new Date(D.config.exam_date + "T00:00") - TODAY) / 864e5);
+    $("#countdown").textContent = days >= 0 ? `до экзамена ${days} дн.` : "";
+  }
+  for (const [t, v] of Object.entries(D.topics)) {
+    $("#af-topic").insertAdjacentHTML("beforeend", `<option value="${t}">${esc(v.name)}</option>`);
+    $("#pf-sub").insertAdjacentHTML("beforeend", `<optgroup label="${esc(v.name)}">` + Object.entries(v.sub).map(([s, n]) => `<option value="${t}.${s}">${esc(n)}</option>`).join("") + `</optgroup>`);
+  }
+  for (const [t, v] of Object.entries(D.topics)) $("#tf-topic").insertAdjacentHTML("beforeend", `<option value="${t}">${esc(v.name)}</option>`);
+  for (const [k, v] of Object.entries(D.theory_status_ru || {})) $("#tf-status").insertAdjacentHTML("beforeend", `<option value="${k}">${esc(v)}</option>`);
+  $("#tlegend").innerHTML = Object.keys(TSTATUS).map(tchip).join("");
+  ["#tf-topic", "#tf-status", "#tf-prog"].forEach(s => $(s).onchange = renderTheory);
+  ["#af-topic", "#af-diff"].forEach(s => $(s).onchange = renderArchive);
+  ["#pf-q", "#pf-sub", "#pf-state"].forEach(s => $(s).oninput = renderPlist);
+  renderOverview(); renderTopics(); renderArchive(); renderSessions(); renderPlist(); renderTheory();
+  const hash = decodeURIComponent(location.hash.slice(1));
+  if (hash.startsWith("p=")) openProblem(hash.slice(2));
+  else if (hash.startsWith("t=")) openTheory(hash.slice(2));
+  else if (hash) document.querySelector(`#nav button[data-tab="${hash}"]`)?.click();
+}
+document.addEventListener("DOMContentLoaded", init);  // defer-скрипты (KaTeX, marked) уже загружены
+</script>
+</body>
+</html>
