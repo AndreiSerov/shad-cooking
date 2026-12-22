@@ -61,7 +61,7 @@ python3 tools/shad.py log <id> <result> --minutes <N> [--hints K] [--conf 1-5] [
 2. `python3 tools/shad.py build`, затем `python3 tools/shad.py stats`.
 3. Короткий итог: сколько задач, что получилось, что подтянуть, когда ближайшие повторения.
 4. Обнови дашборд на claude.ai: `artifact_slug` лежит в `config.toml`. Возьми `version` через `get_artifact` и вызови `publish_files` с `slug`, `base_version` и одним файлом `{"as": "data.js", "path": "<корень>/docs/data.js"}` (режим patch). Если менялись `docs/index.html` или в `docs/problems/*/assets` появились новые картинки, приложи и их. Ссылка — `artifact_url` из `config.toml`.
-5. Если проект подключён к GitHub, предложи `make publish`. Пушить только с согласия пользователя.
+5. GitHub Pages (публичный репозиторий, https://andreiserov.github.io/shad-cooking/): спроси «Запушить прогресс на GitHub Pages?». Если ответ «да», выполни `make publish` (коммит данных и пуш). Сайт обновится примерно через минуту.
 
 ## Теория
 

@@ -18,7 +18,7 @@
 ## Команды
 - `python3 tools/shad.py build`: пересобрать БД и данные дашборда (`make build`).
 - `show <id> [--full]`, `pick`, `log`, `stats`, `due`, `session-start`, `session-end`, `theory`, `theory-log`, `theory-due`: см. `tools/shad.py --help`.
-- Дашборд: приватный артефакт claude.ai (`artifact_url` в `config.toml`), после каждого `build` в конце сессии обновляем в нём `data.js`. Локально: `make serve` → http://localhost:8000. `make publish`: коммит и пуш на GitHub Pages (папка `/docs`).
+- Дашборд: приватный артефакт claude.ai (`artifact_url` в `config.toml`), после каждого `build` в конце сессии обновляем в нём `data.js`. Локально: `make serve` → http://localhost:8000. `make publish`: коммит и пуш на GitHub Pages: https://andreiserov.github.io/shad-cooking/ (репозиторий публичный, AndreiSerov/shad-cooking, Pages из `main:/docs`).
 - Ad-hoc запросы: `sqlite3 shad.db`. Таблицы `problems`, `problem_subtopics`, `problem_links`, `attempts`, `attempt_errors`, `mastery`, `problem_state`, `theory_items`, `theory_log`, `theory_state`, view `v_attempts`.
 
 ## Сессии
