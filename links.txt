@@ -35,3 +35,11 @@ RELATED 2012-06-10-4 2017-05-27-6  # максимальная дисперсия
 RELATED 2014-02-19-kharkiv-7 2018-06-02-8  # метод первого шага, система уравнений
 RELATED 2015-06-07-7 2019-06-08-8  # отрицательное биномиальное (слабая связь)
 RELATED 2012-05-27-4 2017-05-20-3  # симметрия: равные части в сумме дают целое (слабая связь)
+VARIANT 2019-05-25-2 gen-hidden-f gen-sin-log  # замечательные пределы, эквивалентные
+RELATED 2019-05-25-2 gen-cos-xsin demidovich-475 demidovich-476 demidovich-477 gen-nth-root gen-one-inf  # замечательные пределы
+VARIANT 2014-06-01-5 gen-int-log-sin  # выделить a/x, остаток ограничен
+RELATED 2014-06-01-5 gen-log-ratio demidovich-535  # константа / ln x -> 0
+VARIANT 2019-06-01-4 gen-int-exp-shift gen-int-x-3x  # медленный множитель заменить на 1, логарифм
+RELATED 2013-06-02-1 gen-product-powers  # домножить, чтобы произведение свернулось
+RELATED gen-one-inf demidovich-512 demidovich-544 demidovich-530  # вид 1^∞ и ln(1+u) ~ u
+RELATED gen-cos-xsin demidovich-539  # 1 - cos u ~ u^2/2
